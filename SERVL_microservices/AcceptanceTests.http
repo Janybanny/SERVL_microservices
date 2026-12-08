@@ -1,0 +1,145 @@
+@host = http://localhost:8080
+@userEmail = user-{{$random.uuid}}@example.com
+@updatedEmail = updated-{{$random.uuid}}@example.com
+@password = password123
+
+### Health
+GET {{host}}/health
+Accept: application/json
+
+> {%
+client.test("health endpoint is available", function() {
+    client.assert(response.status === 200, "Expected HTTP 200");
+    client.assert(response.body.status === "ok", "Expected an ok health status");
+});
+%}
+
+### Register a user
+# @name register
+POST {{host}}/api/users/register
+Content-Type: application/json
+
+{
+  "email": "{{userEmail}}",
+  "password": "{{password}}"
+}
+
+> {%
+client.test("user registration succeeds", function() {
+    client.assert(response.status === 201, "Expected HTTP 201");
+    client.assert(response.body.id, "Expected a user id");
+    client.global.set("userId", response.body.id);
+    client.global.set("registeredEmail", response.body.email);
+});
+%}
+
+### Login
+# @name login
+POST {{host}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "{{registeredEmail}}",
+  "password": "{{password}}"
+}
+
+> {%
+client.test("user login succeeds", function() {
+    client.assert(response.status === 200, "Expected HTTP 200");
+    client.assert(response.body.token, "Expected a session token");
+    client.global.set("token", response.body.token);
+});
+%}
+
+### Check that the user exists
+GET {{host}}/api/users/{{userId}}/exists
+Accept: application/json
+
+> {%
+client.test("user exists after registration", function() {
+    client.assert(response.status === 200, "Expected HTTP 200");
+    client.assert(response.body.exists === true, "Expected the user to exist");
+});
+%}
+
+### Validate the current session
+GET {{host}}/api/users/{{userId}}/session
+Authorization: Bearer {{token}}
+Accept: application/json
+
+> {%
+client.test("session is valid after login", function() {
+    client.assert(response.status === 200, "Expected HTTP 200");
+    client.assert(response.body.authenticated === true, "Expected an authenticated session");
+});
+%}
+
+### Update the email
+PUT {{host}}/api/users/{{userId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "{{updatedEmail}}"
+}
+
+> {%
+client.test("authenticated user can update email", function() {
+    client.assert(response.status === 200, "Expected HTTP 200");
+    client.assert(response.body.email && response.body.email.endsWith("@example.com"), "Expected an updated email");
+    client.global.set("updatedEmailValue", response.body.email);
+});
+%}
+
+### Login with the updated email
+POST {{host}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "{{updatedEmailValue}}",
+  "password": "{{password}}"
+}
+
+> {%
+client.test("updated email can be used to log in", function() {
+    client.assert(response.status === 200, "Expected HTTP 200");
+    client.assert(response.body.token, "Expected a replacement session token");
+    client.global.set("token", response.body.token);
+});
+%}
+
+### Delete the user
+DELETE {{host}}/api/users/{{userId}}
+Authorization: Bearer {{token}}
+
+> {%
+client.test("authenticated user can be deleted", function() {
+    client.assert(response.status === 204, "Expected HTTP 204");
+});
+%}
+
+### Confirm that the user no longer exists
+GET {{host}}/api/users/{{userId}}/exists
+Accept: application/json
+
+> {%
+client.test("deleted user no longer exists", function() {
+    client.assert(response.status === 200, "Expected HTTP 200");
+    client.assert(response.body.exists === false, "Expected the user not to exist");
+});
+%}
+
+### Invalid registration is rejected
+POST {{host}}/api/users/register
+Content-Type: application/json
+
+{
+  "email": "not-an-email",
+  "password": "short"
+}
+
+> {%
+client.test("invalid registration is rejected", function() {
+    client.assert(response.status === 400, "Expected HTTP 400");
+});
+%}

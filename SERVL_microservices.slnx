@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/Solution Items/" />
+  <Project Path="SERVL_microservices/SERVL_microservices.csproj" />
+  <Project Path="SERVL_microservices.Tests/SERVL_microservices.Tests.csproj" />
+</Solution>

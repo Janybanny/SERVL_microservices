@@ -1,0 +1,46 @@
+@SERVL_microservices_HostAddress = http://localhost:5160
+
+### Health
+GET {{SERVL_microservices_HostAddress}}/health
+Accept: application/json
+
+### Register
+POST {{SERVL_microservices_HostAddress}}/api/users/register
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "password123"
+}
+
+### Login
+POST {{SERVL_microservices_HostAddress}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "password123"
+}
+
+### Check whether a user exists
+GET {{SERVL_microservices_HostAddress}}/api/users/00000000-0000-0000-0000-000000000000/exists
+Accept: application/json
+
+### Validate a session
+GET {{SERVL_microservices_HostAddress}}/api/users/00000000-0000-0000-0000-000000000000/session
+Authorization: Bearer paste-token-here
+Accept: application/json
+
+### Update a user
+PUT {{SERVL_microservices_HostAddress}}/api/users/00000000-0000-0000-0000-000000000000
+Authorization: Bearer paste-token-here
+Content-Type: application/json
+
+{
+  "email": "updated@example.com",
+  "password": "newpassword123"
+}
+
+### Delete a user
+DELETE {{SERVL_microservices_HostAddress}}/api/users/00000000-0000-0000-0000-000000000000
+Authorization: Bearer paste-token-here
